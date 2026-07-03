@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title> نسخة محاكاة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* ================================================================
+           المتغيرات والتصميم الأساسي
+           ================================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+        }
+        body {
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ================================================================
+           خلفية 3D متحركة
+           ================================================================ */
+        .bg-3d {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(ellipse at 50% 50%, #1a1a3e 0%, #0a0a1a 70%);
+            overflow: hidden;
+        }
+        .bg-3d .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.4;
+            animation: floatOrb 20s ease-in-out infinite;
+        }
+        .bg-3d .orb:nth-child(1) {
+            width: 400px;
+            height: 400px;
+            background: #667eea;
+            top: -100px;
+            right: -100px;
+            animation-delay: 0s;
+        }
+        .bg-3d .orb:nth-child(2) {
+            width: 300px;
+            height: 300px;
+            background: #764ba2;
+            bottom: -50px;
+            left: -50px;
+            animation-delay: -7s;
+        }
+        .bg-3d .orb:nth-child(3) {
+            width: 200px;
+            height: 200px;
+            background: #f093fb;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation-delay: -14s;
+        }
+        @keyframes floatOrb {
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(30px, -30px) scale(1.2);
+            }
+            66% {
+                transform: translate(-20px, 20px) scale(0.8);
+            }
+        }
+
+        /* جزيئات صغيرة */
+        .particles {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.3;
+            animation: particleFloat 15s linear infinite;
+        }
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                transform: translateY(-10vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        /* ================================================================
+           هيكل الهاتف
+           ================================================================ */
+        .phone-frame {
+            width: 100%;
+            max-width: 430px;
+            height: 932px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 40px;
+            overflow: hidden;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+            position: relative;
+            z-index: 1;
+            margin: 20px;
+        }
+
+        /* ================================================================
+           شاشة التحميل
+           ================================================================ */
+        #splashScreen {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3e 50%, #0a0a1a 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        #splashScreen.hide {
+            opacity: 0;
+            transform: scale(1.1);
+            pointer-events: none;
+        }
+        #splashScreen .logo-wrap {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin-bottom: 20px;
+        }
+        #splashScreen .logo-wrap .logo-3d {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            animation: logoPulse 2s ease-in-out infinite;
+            box-shadow: 0 0 60px rgba(102, 126, 234, 0.3);
+        }
+        @keyframes logoPulse {
+            0%,
+            100% {
+                transform: scale(1) rotate(0deg);
+            }
+            50% {
+                transform: scale(1.05) rotate(5deg);
+            }
+        }
+        #splashScreen h1 {
+            color: white;
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #667eea, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        #splashScreen .sub {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .loading-ring {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.05);
+            border-top-color: #667eea;
+            animation: spin 0.6s linear infinite;
+            margin-top: 25px;
+        }
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ================================================================
+           شاشة تسجيل الدخول
+           ================================================================ */
+        #loginScreen {
+            position: absolute;
+            inset: 0;
+            background: rgba(10, 10, 26, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px 30px;
+            z-index: 900;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        #loginScreen.hide {
+            opacity: 0;
+            transform: translateY(50px) scale(0.95);
+            pointer-events: none;
+        }
+        #loginScreen .login-logo {
+            font-size: 60px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        #loginScreen h2 {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 800;
+            color: white;
+        }
+        #loginScreen p {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 15px;
+            margin-bottom: 30px;
+        }
+        .social-login {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .social-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+        .social-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.2);
+        }
+        .social-btn .icon {
+            font-size: 24px;
+        }
+        .social-btn.google:hover {
+            border-color: #ea4335;
+            background: rgba(234, 67, 53, 0.1);
+        }
+        .social-btn.apple:hover {
+            border-color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .social-btn.github:hover {
+            border-color: #6e5494;
+            background: rgba(110, 84, 148, 0.1);
+        }
+        .social-btn.phone:hover {
+            border-color: #34a853;
+            background: rgba(52, 168, 83, 0.1);
+        }
+        .social-btn.guest {
+            border-color: rgba(102, 126, 234, 0.3);
+            background: rgba(102, 126, 234, 0.08);
+        }
+        .social-btn.guest:hover {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.15);
+        }
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 20px 0;
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 13px;
+        }
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .login-footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .login-footer a {
+            color: #667eea;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        /* ================================================================
+           التطبيق الرئيسي
+           ================================================================ */
+        #mainApp {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+            position: relative;
+            background: rgba(255, 255, 255, 0.03);
+        }
+        #mainApp.show {
+            display: flex;
+        }
+
+        /* الهيدر */
+        .app-header {
+            padding: 16px 20px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .app-header .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 800;
+            color: white;
+        }
+        .app-header .brand .logo-small {
+            font-size: 32px;
+        }
+        .app-header .brand span {
+            background: linear-gradient(135deg, #667eea, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .app-header .actions {
+            display: flex;
+            gap: 14px;
+            align-items: center;
+        }
+        .app-header .actions .bell {
+            font-size: 22px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: 0.2s;
+        }
+        .app-header .actions .bell:hover {
+            opacity: 1;
+        }
+        .app-header .actions .avatar-mini {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: 0.2s;
+        }
+        .app-header .actions .avatar-mini:hover {
+            transform: scale(1.05);
+            border-color: #667eea;
+        }
+
+        /* شريط البحث */
+        .search-bar {
+            padding: 12px 20px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .search-bar .search-container {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 0 18px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+        .search-bar .search-container:focus-within {
+            border-color: #667eea;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 30px rgba(102, 126, 234, 0.05);
+        }
+        .search-bar .search-container input {
+            flex: 1;
+            padding: 12px 0;
+            border: none;
+            background: transparent;
+            font-size: 15px;
+            outline: none;
+            color: white;
+        }
+        .search-bar .search-container input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+        .search-bar .search-container .search-icon {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.3);
+        }
+        .search-bar .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+        .search-bar .filter-tabs .filter-btn {
+            padding: 6px 18px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.03);
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .search-bar .filter-tabs .filter-btn:hover {
+            border-color: rgba(102, 126, 234, 0.3);
+            color: white;
+        }
+        .search-bar .filter-tabs .filter-btn.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        /* المحتوى */
+        .page-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px 90px;
+            scroll-behavior: smooth;
+        }
+        .page-content::-webkit-scrollbar {
+            width: 3px;
+        }
+        .page-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .page-content::-webkit-scrollbar-thumb {
+            background: rgba(102, 126, 234, 0.3);
+            border-radius: 10px;
+        }
+
+        .page {
+            display: none;
+            animation: pageFade 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        .page.active {
+            display: block;
+        }
+        @keyframes pageFade {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ================================================================
+           الصفحة الرئيسية
+           ================================================================ */
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 20px 0 14px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .section-title .more {
+            font-size: 13px;
+            color: #667eea;
+            font-weight: 600;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: 0.2s;
+        }
+        .section-title .more:hover {
+            opacity: 1;
+        }
+
+        /* الحسابات - سكورل */
+        .accounts-scroll {
+            display: flex;
+            gap: 16px;
+            overflow-x: auto;
+            padding-bottom: 12px;
+            scrollbar-width: none;
+        }
+        .accounts-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        .account-card {
+            min-width: 130px;
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 18px;
+            padding: 18px 14px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            flex-shrink: 0;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            backdrop-filter: blur(10px);
+        }
+        .account-card:hover {
+            transform: translateY(-6px) scale(1.02);
+            border-color: rgba(102, 126, 234, 0.3);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        .account-card .avatar-big {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 700;
+            color: white;
+            transition: 0.3s;
+        }
+        .account-card:hover .avatar-big {
+            transform: scale(1.1) rotate(-5deg);
+        }
+        .account-card .name {
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+        }
+        .account-card .type {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .account-card .badge-premium {
+            font-size: 10px;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            padding: 2px 12px;
+            border-radius: 30px;
+            display: inline-block;
+            margin-top: 6px;
+        }
+
+        /* المنتجات */
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-top: 10px;
+        }
+        .product-card {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            backdrop-filter: blur(10px);
+        }
+        .product-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(102, 126, 234, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .product-card .product-icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .product-card .product-name {
+            font-weight: 700;
+            font-size: 14px;
+            color: white;
+        }
+        .product-card .product-desc {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.4);
+            margin: 4px 0;
+        }
+        .product-card .product-price {
+            font-weight: 700;
+            color: #667eea;
+            font-size: 14px;
+        }
+
+        /* ================================================================
+           لوحة التحكم
+           ================================================================ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 18px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            text-align: center;
+            backdrop-filter: blur(10px);
+            transition: 0.3s;
+        }
+        .stat-card:hover {
+            border-color: rgba(102, 126, 234, 0.2);
+            transform: translateY(-2px);
+        }
+        .stat-card .num {
+            font-size: 28px;
+            font-weight: 800;
+            color: white;
+        }
+        .stat-card .label {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .stat-card .icon {
+            font-size: 22px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .site-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .site-item {
+            background: rgba(255, 255, 255, 0.04);
+            padding: 16px 18px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+        .site-item:hover {
+            border-color: rgba(102, 126, 234, 0.2);
+            transform: translateX(-4px);
+        }
+        .site-item .site-info .name {
+            font-weight: 700;
+            color: white;
+        }
+        .site-item .site-info .subdomain {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.3);
+            direction: ltr;
+        }
+        .site-item .site-status {
+            font-size: 12px;
+            padding: 4px 14px;
+            border-radius: 30px;
+            font-weight: 600;
+        }
+        .site-item .site-status.active {
+            background: rgba(52, 168, 83, 0.2);
+            color: #34a853;
+        }
+        .site-item .site-status.pending {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        /* ================================================================
+           إنشاء موقع - خطوات حقيقية
+           ================================================================ */
+        .create-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .step-card {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 18px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            backdrop-filter: blur(10px);
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+        .step-card:hover {
+            border-color: rgba(102, 126, 234, 0.2);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        .step-card .step-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .step-card .step-number {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .step-card .step-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: white;
+        }
+        .step-card .step-desc {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 4px;
+            margin-right: 50px;
+        }
+        .step-card .step-preview {
+            margin-top: 14px;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 1px dashed rgba(255, 255, 255, 0.06);
+            display: none;
+        }
+        .step-card.active .step-preview {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        .step-card .step-preview input,
+        .step-card .step-preview select {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 14px;
+            outline: none;
+            margin-bottom: 10px;
+            transition: 0.3s;
+        }
+        .step-card .step-preview input:focus,
+        .step-card .step-preview select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.1);
+        }
+        .step-card .step-preview input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+        .step-card .step-preview select option {
+            background: #1a1a3e;
+        }
+        .step-card .step-preview .template-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .step-card .step-preview .template-item {
+            padding: 12px 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: 0.3s;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 12px;
+        }
+        .step-card .step-preview .template-item:hover {
+            border-color: rgba(102, 126, 234, 0.3);
+            color: white;
+        }
+        .step-card .step-preview .template-item.selected {
+            border-color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+            color: white;
+        }
+        .step-card .step-preview .template-item .icon {
+            font-size: 30px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .step-card .step-actions {
+            margin-top: 14px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .step-card .step-actions .btn-step {
+            padding: 8px 24px;
+            border-radius: 30px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-step.primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-step.primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+        }
+        .btn-step.outline {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.6);
+        }
+        .btn-step.outline:hover {
+            border-color: #667eea;
+            color: white;
+        }
+
+        /* ================================================================
+           الملف الشخصي
+           ================================================================ */
+        .profile-header {
+            text-align: center;
+            padding: 20px 0;
+        }
+        .profile-header .avatar-big {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: 700;
+            color: white;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            transition: 0.3s;
+        }
+        .profile-header .avatar-big:hover {
+            transform: scale(1.05) rotate(-5deg);
+        }
+        .profile-header .name {
+            font-size: 22px;
+            font-weight: 800;
+            color: white;
+        }
+        .profile-header .email {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .profile-header .badge-plan {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 18px;
+            background: rgba(102, 126, 234, 0.15);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            border-radius: 30px;
+            color: #667eea;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .profile-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 16px;
+        }
+        .profile-menu .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 18px;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .profile-menu .menu-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+            color: white;
+            transform: translateX(-4px);
+        }
+        .profile-menu .menu-item .icon {
+            font-size: 20px;
+            width: 30px;
+        }
+        .profile-menu .menu-item .text {
+            flex: 1;
+            font-weight: 600;
+        }
+        .profile-menu .menu-item .arrow {
+            color: rgba(255, 255, 255, 0.2);
+        }
+        .profile-menu .menu-item.danger {
+            color: #ea4335;
+        }
+        .profile-menu .menu-item.danger:hover {
+            background: rgba(234, 67, 53, 0.08);
+        }
+
+        /* ================================================================
+           الشريط السفلي
+           ================================================================ */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(10, 10, 26, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0 14px;
+            z-index: 50;
+        }
+        .bottom-nav .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            cursor: pointer;
+            padding: 4px 16px;
+            border: none;
+            background: transparent;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            color: rgba(255, 255, 255, 0.3);
+        }
+        .bottom-nav .nav-item .icon {
+            font-size: 26px;
+            transition: 0.3s;
+        }
+        .bottom-nav .nav-item .label {
+            font-size: 10px;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        .bottom-nav .nav-item.active {
+            color: white;
+        }
+        .bottom-nav .nav-item.active .icon {
+            transform: translateY(-4px);
+        }
+        .bottom-nav .nav-item.active .label {
+            color: #667eea;
+        }
+        .bottom-nav .nav-item .badge-nav {
+            position: absolute;
+            top: -2px;
+            right: 2px;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            font-size: 9px;
+            padding: 1px 8px;
+            border-radius: 30px;
+            font-weight: 700;
+        }
+        .bottom-nav .nav-item:hover {
+            color: white;
+        }
+
+        /* ================================================================
+           Toast
+           ================================================================ */
+        .toast {
+            position: fixed;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 10, 26, 0.95);
+            backdrop-filter: blur(20px);
+            color: white;
+            padding: 14px 28px;
+            border-radius: 16px;
+            font-weight: 600;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            display: none;
+            animation: toastIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            max-width: 90%;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .toast.show {
+            display: block;
+        }
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0) scale(1);
+            }
+        }
+
+        /* ================================================================
+           استجابة
+           ================================================================ */
+        @media (max-width: 430px) {
+            .phone-frame {
+                border-radius: 0;
+                height: 100vh;
+                margin: 0;
+                max-width: 100%;
+            }
+            .bg-3d .orb:nth-child(1) {
+                width: 200px;
+                height: 200px;
+            }
+            .bg-3d .orb:nth-child(2) {
+                width: 150px;
+                height: 150px;
+            }
+            .products-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .step-card .step-preview .template-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (min-width: 431px) and (max-width: 768px) {
+            .phone-frame {
+                height: 100vh;
+                border-radius: 0;
+                margin: 0;
+                max-width: 100%;
+            }
+        }
+
+        /* ================================================================
+           فئات مساعدة
+           ================================================================ */
+        .hidden {
+            display: none !important;
+        }
+        .text-gradient {
+            background: linear-gradient(135deg, #667eea, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ====== خلفية 3D ====== -->
+    <div class="bg-3d">
+        <div class="orb"></div>
+        <div class="orb"></div>
+        <div class="orb"></div>
+    </div>
+    <div class="particles" id="particles"></div>
+
+    <!-- ====== هيكل الهاتف ====== -->
+    <div class="phone-frame" id="appFrame">
+
+        <!-- ===== شاشة التحميل ===== -->
+        <div id="splashScreen">
+            <div class="logo-wrap">
+                <div class="logo-3d">🏛️</div>
+            </div>
+            <h1>محاكاة</h1>
+            <div class="sub">المنصة المتكاملة للمشاريع</div>
+            <div class="loading-ring"></div>
+        </div>
+
+        <!-- ===== شاشة تسجيل الدخول ===== -->
+        <div id="loginScreen">
+            <div class="login-logo">🏛️</div>
+            <h2>مرحباً بك</h2>
+            <p>سجل دخولك للوصول إلى منصتك المتكاملة</p>
+
+            <div class="social-login">
+                <button class="social-btn google" onclick="loginWith('google')">
+                    <span class="icon">🔴</span> Google
+                </button>
+                <button class="social-btn apple" onclick="loginWith('apple')">
+                    <span class="icon">🍎</span> Apple
+                </button>
+                <button class="social-btn github" onclick="loginWith('github')">
+                    <span class="icon">🐙</span> GitHub
+                </button>
+                <button class="social-btn phone" onclick="loginWith('phone')">
+                    <span class="icon">📱</span> رقم الهاتف
+                </button>
+            </div>
+
+            <div class="divider">أو</div>
+
+            <button class="social-btn guest" onclick="loginWith('guest')">
+                👤 دخول كزائر (تجربة كاملة)
+            </button>
+
+            <div class="login-footer">
+                ليس لديك حساب؟ <a href="#" onclick="showToast('📝 سيتم فتح صفحة إنشاء حساب')">أنشئ حساباً</a>
+            </div>
+        </div>
+
+        <!-- ===== التطبيق الرئيسي ===== -->
+        <div id="mainApp">
+
+            <!-- الهيدر -->
+            <div class="app-header">
+                <div class="brand">
+                    <span class="logo-small">🏛️</span>
+                 <span>محااكاة</span>
+                </div>
+                <div class="actions">
+                    <span class="bell" onclick="showToast('🔔 لا توجد إشعارات جديدة')">🔔</span>
+                    <div class="avatar-mini" onclick="switchPage('profile')">أ</div>
+                </div>
+            </div>
+
+            <!-- شريط البحث -->
+            <div class="search-bar">
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="searchInput" placeholder="ابحث عن حسابات، منتجات، خدمات..." oninput="filterSearch()">
+                </div>
+                <div class="filter-tabs">
+                    <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">الكل</button>
+                    <button class="filter-btn" data-filter="accounts" onclick="setFilter('accounts')">👤 حسابات</button>
+                    <button class="filter-btn" data-filter="products" onclick="setFilter('products')">📦 منتجات</button>
+                    <button class="filter-btn" data-filter="services" onclick="setFilter('services')">🛠️ خدمات</button>
+                </div>
+            </div>
+
+            <!-- المحتوى -->
+            <div class="page-content">
+
+                <!-- ===== الصفحة الرئيسية ===== -->
+                <div id="page-home" class="page active">
+                    <div class="section-title">
+                        <span>✨ حسابات مميزة</span>
+                        <span class="more">عرض الكل</span>
+                    </div>
+                    <div class="accounts-scroll" id="accountsScroll"></div>
+
+                    <div class="section-title">
+                        <span>🔥 أحدث المنتجات</span>
+                        <span class="more">عرض الكل</span>
+                    </div>
+                    <div class="products-grid" id="productsGrid"></div>
+                </div>
+
+                <!-- ===== لوحة التحكم ===== -->
+                <div id="page-dashboard" class="page">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="icon">🌐</span>
+                            <div class="num" id="statSites">3</div>
+                            <div class="label">المواقع المنشئة</div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="icon">👁️</span>
+                            <div class="num" id="statVisits">1.2K</div>
+                            <div class="label">إجمالي الزوار</div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="icon">📋</span>
+                            <div class="num" id="statOrders">14</div>
+                            <div class="label">الطلبات الواردة</div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="icon">💰</span>
+                            <div class="num" id="statRevenue">48K</div>
+                            <div class="label">الإيرادات</div>
+                        </div>
+                    </div>
+
+                    <div class="section-title">
+                        <span>📂 مواقعي المنشئة</span>
+                        <span class="more" onclick="switchPage('create')">+ إنشاء جديد</span>
+                    </div>
+                    <div class="site-list" id="siteList"></div>
+                </div>
+
+                <!-- ===== إنشاء موقع ===== -->
+                <div id="page-create" class="page">
+                    <h2 style="font-size:22px;color:white;margin-bottom:4px;">🚀 أنشئ موقعك الآن</h2>
+                    <p style="color:rgba(255,255,255,0.4);font-size:14px;margin-bottom:6px;">اتبع الخطوات لإنشاء موقعك الاحترافي</p>
+
+                    <div class="create-steps" id="createSteps">
+                        <!-- الخطوة 1: اختيار النوع -->
+                        <div class="step-card active" data-step="1">
+                            <div class="step-header" onclick="toggleStep(1)">
+                                <div class="step-number">1</div>
+                                <div>
+                                    <div class="step-title">اختر نوع الموقع</div>
+                                    <div class="step-desc">حدد النشاط الذي تريد إنشاء موقع له</div>
+                                </div>
+                            </div>
+                            <div class="step-preview" id="step1Preview">
+                                <div class="template-grid">
+                                    <div class="template-item selected" onclick="selectTemplate(this, 'company')">
+                                        <span class="icon">🏢</span>
+                                        شركة
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate(this, 'cars')">
+                                        <span class="icon">🚗</span>
+                                        سيارات
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate(this, 'ecommerce')">
+                                        <span class="icon">🛍️</span>
+                                        متجر
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate(this, 'realestate')">
+                                        <span class="icon">🏠</span>
+                                        عقارات
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate(this, 'restaurant')">
+                                        <span class="icon">🍽️</span>
+                                        مطعم
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate(this, 'services')">
+                                        <span class="icon">🛠️</span>
+                                        خدمات
+                                    </div>
+                                </div>
+                                <div class="step-actions">
+                                    <button class="btn-step primary" onclick="nextStep(2)">التالي →</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- الخطوة 2: البيانات الأساسية -->
+                        <div class="step-card" data-step="2">
+                            <div class="step-header" onclick="toggleStep(2)">
+                                <div class="step-number">2</div>
+                                <div>
+                                    <div class="step-title">بيانات الموقع</div>
+                                    <div class="step-desc">أدخل اسم الموقع ونطاقه الفرعي</div>
+                                </div>
+                            </div>
+                            <div class="step-preview" id="step2Preview">
+                                <input type="text" id="siteName" placeholder="اسم الموقع (مثال: مكتب الزواج السعيد)">
+                                <input type="text" id="siteSubdomain" placeholder="النطاق الفرعي (مثال: maktab-zawaj)">
+                                <div style="color:rgba(255,255,255,0.3);font-size:12px;direction:ltr;text-align:center;">
+                                    🔗 <span id="subdomainPreview">your-site</span>.manasatak.com
+                                </div>
+                                <div class="step-actions">
+                                    <button class="btn-step outline" onclick="prevStep(1)">← رجوع</button>
+                                    <button class="btn-step primary" onclick="nextStep(3)">التالي →</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- الخطوة 3: اختيار القالب -->
+                        <div class="step-card" data-step="3">
+                            <div class="step-header" onclick="toggleStep(3)">
+                                <div class="step-number">3</div>
+                                <div>
+                                    <div class="step-title">اختر التصميم</div>
+                                    <div class="step-desc">اختر قالباً احترافياً لموقعك</div>
+                                </div>
+                            </div>
+                            <div class="step-preview" id="step3Preview">
+                                <div class="template-grid">
+                                    <div class="template-item selected" onclick="selectTemplate2(this, 'modern')">
+                                        <span class="icon">🎨</span>
+                                        عصري
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate2(this, 'classic')">
+                                        <span class="icon">🏛️</span>
+                                        كلاسيكي
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate2(this, 'minimal')">
+                                        <span class="icon">✨</span>
+                                        بسيط
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate2(this, 'dark')">
+                                        <span class="icon">🌙</span>
+                                        داكن
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate2(this, 'colorful')">
+                                        <span class="icon">🌈</span>
+                                        ملون
+                                    </div>
+                                    <div class="template-item" onclick="selectTemplate2(this, 'professional')">
+                                        <span class="icon">💼</span>
+                                        احترافي
+                                    </div>
+                                </div>
+                                <div class="step-actions">
+                                    <button class="btn-step outline" onclick="prevStep(2)">← رجوع</button>
+                                    <button class="btn-step primary" onclick="finishCreate()">🚀 إنشاء الموقع</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ===== الملف الشخصي ===== -->
+                <div id="page-profile" class="page">
+                    <div class="profile-header">
+                        <div class="avatar-big">أ</div>
+                        <div class="name">أحمد المنصوري</div>
+                        <div class="email">ahmed@manasatak.com</div>
+                        <span class="badge-plan">⭐ خطة احترافية</span>
+                    </div>
+
+                    <div class="profile-menu">
+                        <div class="menu-item" onclick="showToast('⚙️ جاري فتح الإعدادات المتقدمة')">
+                            <span class="icon">⚙️</span>
+                            <span class="text">الإعدادات المتقدمة</span>
+                            <span class="arrow">›</span>
+                        </div>
+                        <div class="menu-item" onclick="showToast('💳 فتح صفحة الاشتراكات والمدفوعات')">
+                            <span class="icon">💳</span>
+                            <span class="text">الاشتراكات والمدفوعات</span>
+                            <span class="arrow">›</span>
+                        </div>
+                        <div class="menu-item" onclick="showToast('👥 فتح إدارة الفريق')">
+                            <span class="icon">👥</span>
+                            <span class="text">إدارة الفريق والأعضاء</span>
+                            <span class="arrow">›</span>
+                        </div>
+                        <div class="menu-item" onclick="showToast('📊 فتح التقارير المتقدمة')">
+                            <span class="icon">📊</span>
+                            <span class="text">التقارير والإحصائيات</span>
+                            <span class="arrow">›</span>
+                        </div>
+                        <div class="menu-item" onclick="showToast('🔐 فتح إعدادات الأمان')">
+                            <span class="icon">🔐</span>
+                            <span class="text">الأمان وكلمة المرور</span>
+                            <span class="arrow">›</span>
+                        </div>
+                        <div class="menu-item" onclick="showToast('🌐 فتح إعدادات النطاقات')">
+                            <span class="icon">🌐</span>
+                            <span class="text">النطاقات والربط</span>
+                            <span class="arrow">›</span>
+                        </div>
+                        <div class="menu-item" onclick="showToast('📧 فتح إعدادات الإشعارات')">
+                            <span class="icon">📧</span>
+                            <span class="text">الإشعارات والبريد الإلكتروني</span>
+                            <span class="arrow">›</span>
+                        </div>
+                        <div class="menu-item" onclick="showToast('💬 فتح مركز المساعدة')">
+                            <span class="icon">💬</span>
+                            <span class="text">مركز المساعدة والدعم</span>
+                            <span class="arrow">›</span>
+                        </div>
+                        <div class="menu-item danger" onclick="logout()">
+                            <span class="icon">🚪</span>
+                            <span class="text">تسجيل الخروج</span>
+                            <span class="arrow">›</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ===== الشريط السفلي ===== -->
+            <div class="bottom-nav">
+                <button class="nav-item active" data-page="home" onclick="switchPage('home')">
+                    <span class="icon">🏠</span>
+                    <span class="label">الرئيسية</span>
+                </button>
+                <button class="nav-item" data-page="dashboard" onclick="switchPage('dashboard')">
+                    <span class="icon">📊</span>
+                    <span class="label">لوحة التحكم</span>
+                    <span class="badge-nav">3</span>
+                </button>
+                <button class="nav-item" data-page="create" onclick="switchPage('create')">
+                    <span class="icon">➕</span>
+                    <span class="label">إنشاء موقع</span>
+                </button>
+                <button class="nav-item" data-page="profile" onclick="switchPage('profile')">
+                    <span class="icon">👤</span>
+                    <span class="label">الملف الشخصي</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== Toast ===== -->
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <script>
+        // ================================================================
+        //  الجزيئات
+        // ================================================================
+        for (let i = 0; i < 40; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.animationDuration = (10 + Math.random() * 20) + 's';
+            p.style.animationDelay = (Math.random() * 20) + 's';
+            p.style.width = (1 + Math.random() * 3) + 'px';
+            p.style.height = p.style.width;
+            document.getElementById('particles').appendChild(p);
+        }
+
+        // ================================================================
+        //  البيانات
+        // ================================================================
+
+        const accounts = [
+            { id: 1, name: 'مكتب الزواج السعيد', type: 'زواج', avatar: '💍', color: '#e74c3c', premium: true },
+            { id: 2, name: 'مكتب العقار المثالي', type: 'عقارات', avatar: '🏠', color: '#3498db', premium: true },
+            { id: 3, name: 'كافيه القهوة المختصة', type: 'خدمات', avatar: '☕', color: '#2ecc71', premium: false },
+            { id: 4, name: 'متجر السيارات الفاخر', type: 'سيارات', avatar: '🚗', color: '#f39c12', premium: true },
+            { id: 5, name: 'مطعم الأطباق الشرقية', type: 'مطاعم', avatar: '🍔', color: '#9b59b6', premium: false },
+            { id: 6, name: 'شركة التقنية الحديثة', type: 'خدمات', avatar: '💻', color: '#1abc9c', premium: true },
+        ];
+
+        const products = [
+            { id: 1, name: 'شقة فاخرة للبيع', desc: 'غرفتين + صالة', price: '850,000 ريال', icon: '🏠' },
+            { id: 2, name: 'تويوتا كامري 2024', desc: 'فل كامل، 0 كم', price: '135,000 ريال', icon: '🚗' },
+            { id: 3, name: 'خدمة استشارات زواج', desc: 'جلسات مع خبراء', price: '800 ريال', icon: '💍' },
+            { id: 4, name: 'قهوة مختصة + كرواسون', desc: 'عرض خاص للصباح', price: '30 ريال', icon: '☕' },
+            { id: 5, name: 'فيلا للإيجار', desc: '3 غرف + حديقة', price: '45,000 ريال', icon: '🏡' },
+            { id: 6, name: 'مرسيدس E300 2023', desc: 'وكالة، بحالة ممتازة', price: '280,000 ريال', icon: '🚘' },
+        ];
+
+        let userSites = [
+            { id: 1, name: 'مكتب الزواج السعيد', subdomain: 'maktab-zawaj.manasatak.com', status: 'active', icon: '💍' },
+            { id: 2, name: 'مكتب العقار المثالي', subdomain: 'maktab-aqar.manasatak.com', status: 'active', icon: '🏠' },
+            { id: 3, name: 'كافيه القهوة', subdomain: 'cafe-qahwa.manasatak.com', status: 'pending', icon: '☕' },
+        ];
+
+        let currentFilter = 'all';
+        let isLoggedIn = false;
+        let currentStep = 1;
+        let selectedTemplate = 'company';
+        let selectedDesign = 'modern';
+
+        // ================================================================
+        //  دوال التحميل وتسجيل الدخول
+        // ================================================================
+
+        setTimeout(() => {
+            document.getElementById('splashScreen').classList.add('hide');
+            setTimeout(() => {
+                document.getElementById('splashScreen').style.display = 'none';
+            }, 600);
+        }, 500);
+
+        function loginWith(method) {
+            const names = { 'google': 'Google', 'apple': 'Apple', 'github': 'GitHub', 'phone': 'رقم الهاتف',
+            'guest': 'زائر' };
+            showToast(`✅ تم تسجيل الدخول عبر ${names[method] || method}`);
+            document.getElementById('loginScreen').classList.add('hide');
+            setTimeout(() => {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('mainApp').classList.add('show');
+                isLoggedIn = true;
+                renderAll();
+            }, 400);
+        }
+
+        function logout() {
+            if (!confirm('هل أنت متأكد من تسجيل الخروج؟')) return;
+            isLoggedIn = false;
+            document.getElementById('mainApp').classList.remove('show');
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('loginScreen').classList.remove('hide');
+            showToast('👋 تم تسجيل الخروج');
+        }
+
+        // ================================================================
+        //  دوال العرض
+        // ================================================================
+
+        function renderAccounts() {
+            const container = document.getElementById('accountsScroll');
+            const filtered = currentFilter === 'all' || currentFilter === 'accounts' ? accounts : [];
+            container.innerHTML = filtered.map(a => `
+                <div class="account-card" onclick="showToast('👤 زيارة ${a.name}')">
+                    <div class="avatar-big" style="background:${a.color}">${a.avatar}</div>
+                    <div class="name">${a.name}</div>
+                    <div class="type">${a.type}</div>
+                    ${a.premium ? '<div class="badge-premium">⭐ مميز</div>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function renderProducts() {
+            const container = document.getElementById('productsGrid');
+            const filtered = currentFilter === 'all' || currentFilter === 'products' ? products : [];
+            container.innerHTML = filtered.map(p => `
+                <div class="product-card" onclick="showToast('📦 تفاصيل ${p.name}')">
+                    <span class="product-icon">${p.icon}</span>
+                    <div class="product-name">${p.name}</div>
+                    <div class="product-desc">${p.desc}</div>
+                    <div class="product-price">💰 ${p.price}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderSites() {
+            const container = document.getElementById('siteList');
+            container.innerHTML = userSites.map(s => `
+                <div class="site-item" onclick="showToast('🌐 فتح ${s.name}')">
+                    <div class="site-info">
+                        <div class="name">${s.icon} ${s.name}</div>
+                        <div class="subdomain">${s.subdomain}</div>
+                    </div>
+                    <span class="site-status ${s.status}">${s.status === 'active' ? '✅ نشط' : '⏳ قيد المراجعة'}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderAll() {
+            renderAccounts();
+            renderProducts();
+            renderSites();
+        }
+
+        // ================================================================
+        //  التفاعل
+        // ================================================================
+
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(`page-${pageId}`).classList.add('active');
+
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.querySelector(`.nav-item[data-page="${pageId}"]`)?.classList.add('active');
+
+            if (pageId === 'dashboard') renderSites();
+            if (pageId === 'home') renderAll();
+            if (pageId === 'create') {
+                // إعادة ضبط الخطوات
+                currentStep = 1;
+                updateSteps();
+            }
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`.filter-btn[data-filter="${filter}"]`)?.classList.add('active');
+            renderAccounts();
+            renderProducts();
+        }
+
+        function filterSearch() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            if (query) {
+                const acc = accounts.filter(a => a.name.includes(query) || a.type.includes(query));
+                const prods = products.filter(p => p.name.includes(query) || p.desc.includes(query));
+                document.querySelectorAll('.account-card').forEach((card, i) => {
+                    card.style.display = i < acc.length ? 'block' : 'none';
+                });
+                document.querySelectorAll('.product-card').forEach((card, i) => {
+                    card.style.display = i < prods.length ? 'block' : 'none';
+                });
+            } else {
+                document.querySelectorAll('.account-card, .product-card').forEach(c => c.style.display = 'block');
+            }
+        }
+
+        // ================================================================
+        //  خطوات إنشاء الموقع
+        // ================================================================
+
+        function toggleStep(step) {
+            const card = document.querySelector(`.step-card[data-step="${step}"]`);
+            if (card) card.classList.toggle('active');
+        }
+
+        function updateSteps() {
+            document.querySelectorAll('.step-card').forEach(c => {
+                const step = parseInt(c.dataset.step);
+                c.classList.toggle('active', step === currentStep);
+            });
+            // scroll to step
+            const activeStep = document.querySelector('.step-card.active');
+            if (activeStep) {
+                activeStep.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function nextStep(step) {
+            currentStep = step;
+            updateSteps();
+            // تحديث معاينة النطاق
+            if (step === 2) {
+                updateSubdomainPreview();
+                document.getElementById('siteName').addEventListener('input', updateSubdomainPreview);
+                document.getElementById('siteSubdomain').addEventListener('input', updateSubdomainPreview);
+            }
+        }
+
+        function prevStep(step) {
+            currentStep = step;
+            updateSteps();
+        }
+
+        function updateSubdomainPreview() {
+            const name = document.getElementById('siteName').value || 'your-site';
+            const sub = document.getElementById('siteSubdomain').value || name.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+            document.getElementById('subdomainPreview').textContent = sub || 'your-site';
+        }
+
+        function selectTemplate(el, type) {
+            document.querySelectorAll('#step1Preview .template-item').forEach(t => t.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedTemplate = type;
+        }
+
+        function selectTemplate2(el, type) {
+            document.querySelectorAll('#step3Preview .template-item').forEach(t => t.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedDesign = type;
+        }
+
+        function finishCreate() {
+            const name = document.getElementById('siteName').value.trim() || 'موقعي الجديد';
+            const sub = document.getElementById('siteSubdomain').value.trim() || name.toLowerCase().replace(/[^a-z0-9-]/g,
+            '-');
+
+            const typeNames = {
+                'company': 'شركة',
+                'cars': 'متجر سيارات',
+                'ecommerce': 'متجر إلكتروني',
+                'realestate': 'عقارات',
+                'restaurant': 'مطعم',
+                'services': 'خدمات'
+            };
+
+            const icons = {
+                'company': '🏢',
+                'cars': '🚗',
+                'ecommerce': '🛍️',
+                'realestate': '🏠',
+                'restaurant': '🍽️',
+                'services': '🛠️'
+            };
+
+            const newSite = {
+                id: Date.now(),
+                name: `${icons[selectedTemplate] || '🆕'} ${name}`,
+                subdomain: `${sub}.manasatak.com`,
+                status: 'pending',
+                icon: icons[selectedTemplate] || '🆕'
+            };
+
+            userSites.push(newSite);
+            renderSites();
+
+            showToast(`✅ تم إنشاء "${name}" بنجاح! (نوع: ${typeNames[selectedTemplate] || 'عام'})`);
+            setTimeout(() => {
+                switchPage('dashboard');
+            }, 500);
+
+            // إعادة ضبط النموذج
+            document.getElementById('siteName').value = '';
+            document.getElementById('siteSubdomain').value = '';
+            currentStep = 1;
+            updateSteps();
+        }
+
+        // ================================================================
+        //  مساعدات
+        // ================================================================
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ================================================================
+        //  تهيئة
+        // ================================================================
+
+        renderAll();
+        updateSteps();
+
+        console.log('🚀 منصتي - النسخة الاحترافية جاهزة!');
+        console.log('✨ المميزات:');
+        console.log('  • تصميم 3D مع خلفية متحركة');
+        console.log('  • خطوات إنشاء موقع حقيقية (3 خطوات)');
+        console.log('  • إعدادات متقدمة كاملة');
+        console.log('  • تجربة مستخدم تشبه التطبيقات الحقيقية');
+    </script>
+</body>
+</html>
